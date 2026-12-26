@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#122d20"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Math Arena">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>Math Arena Kids</title>
+<style>
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#122d20;color:#fff;font-family:system-ui,sans-serif;touch-action:none}#game{width:100vw;height:100dvh;display:block;outline:0}#loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:15px;background:#122d20;text-align:center;padding:20px;box-sizing:border-box}#loading img{width:90px;border-radius:18px}#status{max-width:500px;line-height:1.5}button{background:#ffd15d;border:0;border-radius:12px;padding:12px 18px;font-weight:700;cursor:pointer}#install{display:none}#hint{font-size:13px;opacity:.8}#bar{width:min(300px,80vw);height:8px;background:#486a55;border-radius:8px;overflow:hidden}#progress{width:0;height:100%;background:#ffd15d;transition:width .15s}
+</style></head><body>
+<canvas id="game" tabindex="0">Seu navegador não oferece suporte ao canvas.</canvas>
+<div id="loading"><img src="icons/icon-192.png" alt="Math Arena"><h1>Math Arena Kids</h1><div id="status" role="status">Carregando o jogo…</div><div id="bar"><div id="progress"></div></div><button id="install">Instalar aplicativo</button><div id="hint"></div></div>
+<script>
+const statusEl=document.getElementById('status'),loading=document.getElementById('loading'),hint=document.getElementById('hint');
+let installPrompt;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;document.getElementById('install').style.display='block'});
+document.getElementById('install').addEventListener('click',async()=>{if(installPrompt){installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;document.getElementById('install').style.display='none'}});
+if(/iPhone|iPad|iPod/.test(navigator.userAgent))hint.textContent='No iPhone: abra no Safari, toque em Compartilhar e escolha Adicionar à Tela de Início.';
+if('serviceWorker' in navigator && location.protocol!=='file:')window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(console.warn));
+function fail(message){statusEl.textContent=message;document.getElementById('bar').style.display='none'}
+const script=document.createElement('script');script.src='game.js';
+script.onload=()=>{
+  if(typeof Engine==='undefined'){fail('Não foi possível iniciar o motor do jogo.');return}
+  const engine=new Engine({canvas:document.getElementById('game'),executable:'game',mainPack:'game.pck',onProgress:(current,total)=>{if(total>0)document.getElementById('progress').style.width=Math.round(current/total*100)+'%'}});
+  engine.startGame().then(()=>{loading.style.display='none';document.getElementById('game').focus()}).catch(e=>{console.error(e);fail('Não foi possível iniciar o jogo: '+e.message)});
+};
+script.onerror=()=>fail('Falta exportar o projeto Godot para Web. Exporte como game.html e copie game.js, game.wasm e game.pck para esta pasta.');
+document.head.appendChild(script);
+</script></body></html>
